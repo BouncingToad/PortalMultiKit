@@ -1,0 +1,21 @@
+#!/bin/bash
+# Portal setup wizard (German/English). Run as root on a Docker-capable Linux host (Debian 12/13, Ubuntu 24.04, Raspberry Pi OS 64-bit).
+#   sudo ./portal-setup                 guided installation (nothing changes before the final confirmation)
+#   sudo ./portal-setup --edit          change answers later (summary screen), then apply again
+#   sudo ./portal-setup --answers f.json --yes   unattended (tests, re-installs)
+set -euo pipefail
+[ "$(id -u)" = 0 ] || { echo "Bitte als root starten / please run as root: sudo $0"; exit 1; }
+cd "$(dirname "$(readlink -f "$0")")"
+#   sudo ./portal-setup --check         only check the dependencies (exit 0/1), change nothing
+#   --install-deps                      allow installing missing packages without asking (unattended); otherwise the kit asks [y/N]
+scope=setup; args=()
+for a in "$@"; do
+  case "$a" in
+    --check) exec bash kit/deps.sh check doctor ;;
+    --install-deps) deps_flag=--install-deps ;;
+    --render-only) scope=render; args+=("$a") ;;
+    *) args+=("$a") ;;
+  esac
+done
+bash kit/deps.sh ensure "$scope" ${deps_flag:-} || exit 1
+exec python3 -m kit "${args[@]}"

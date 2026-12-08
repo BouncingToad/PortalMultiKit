@@ -1,0 +1,26 @@
+name: Test report
+description: Share the result of running the kit on hardware or a system not listed in docs/testing.md
+labels: [testing]
+body:
+  - type: input
+    id: commit
+    attributes: {label: Kit version (git rev-parse --short HEAD)}
+    validations: {required: true}
+  - type: input
+    id: machine
+    attributes: {label: "Machine, storage, RAM, OS and architecture"}
+    validations: {required: true}
+  - type: input
+    id: apps
+    attributes: {label: Apps and access mode you chose}
+    validations: {required: true}
+  - type: textarea
+    id: result
+    attributes:
+      label: Result of `sudo ./portal-ctl test`
+      description: Counts and any WARN/FAIL lines. No secrets.
+      render: text
+    validations: {required: true}
+  - type: textarea
+    id: notes
+    attributes: {label: Install time, problems and anything surprising}

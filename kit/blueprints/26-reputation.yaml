@@ -1,0 +1,25 @@
+version: 1
+metadata:
+  name: Brute-force protection
+  labels:
+    blueprints.goauthentik.io/description: Block the login flow for an IP after 5 failed attempts (reputation policy, score floor is -5)
+entries:
+  # The policy "passes" when the reputation score is AT OR BELOW the threshold, so it is bound with negate: true.
+  # Failed password or identification attempts count -1 per IP, a successful login +1; the score expires after
+  # AUTHENTIK_REPUTATION__EXPIRY seconds (compose.yml, 3600). Username is not checked on purpose, otherwise an
+  # attacker could lock the real user out from anywhere.
+  - model: authentik_policies_reputation.reputationpolicy
+    identifiers:
+      name: portal-reputation-ip
+    attrs:
+      check_ip: true
+      check_username: false
+      threshold: -5
+  # The binding of this policy to the flow default-authentication-flow (negate: true, enabled, order 0) was created
+  # once on 2026-10-14 and is NOT part of this blueprint: a flow's blueprint ID differs from the ID of the policy
+  # binding model it inherits from, so a lookup by flow never finds the existing binding and re-applying fails with
+  # "policy, target, order must make a unique set" (tried again 2026-10-15, G12; identifiers target, policy and order
+  # all given, same error). Instead the installer creates the binding with ak shell (kit/bootstrap.py, not a blueprint; metric
+  # see the README).
+  # Check by hand: Admin > Flows > default-authentication-flow > Policy / Group / User Bindings shows portal-reputation-ip
+  # with "Negate result" on. Recreate it by hand if it is ever missing.

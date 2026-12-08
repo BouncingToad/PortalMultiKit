@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile all Python
+        run: python3 -m py_compile kit/*.py kit/dashboard/*.py
+      - name: ShellCheck (errors only)
+        run: shellcheck -S error portal-setup portal-ctl kit/deps.sh tests/*.sh
+      - name: Unit tests
+        run: |
+          export PYTHONPATH=.
+          python3 tests/groups_test.py
+          python3 tests/identity_test.py
+          python3 tests/kuma_wizard_test.py
+      - name: Dependency check test
+        run: bash tests/deps_test.sh
+      - name: Wizard flow (every access mode, both languages)
+        run: |
+          export PYTHONPATH=.
+          for mode in lan cloudflare proxy; do
+            for lang in de en; do
+              python3 tests/wizard_flow.py "$mode" "$lang" "$(mktemp -d)"
+            done
+          done
+          TEST_GROUPS=custom python3 tests/wizard_flow.py lan en "$(mktemp -d)"
+          TEST_OLD=1 python3 tests/wizard_flow.py lan de "$(mktemp -d)"

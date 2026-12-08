@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+# local test state and secrets must never be committed
+answers.json
+.env
+*.enc
+test-report.txt

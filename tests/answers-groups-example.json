@@ -1,0 +1,13 @@
+{
+  "lang": "en",
+  "groups": [
+    {"id": "kids",      "name": "Kids",                 "apps": ["jellyfin", "seerr"]},
+    {"id": "friends",   "name": "Friends & neighbours", "apps": ["jellyfin"]},
+    {"id": "household", "name": "Household",            "apps": ["nextcloud", "immich", "paperless"]}
+  ],
+  "users": [
+    {"username": "anna", "name": "Anna Example", "email": "anna@example.org", "admin": true,  "groups": []},
+    {"username": "mia",  "name": "Mia Example",  "email": "mia@example.org",  "admin": false, "groups": ["kids", "household"]},
+    {"username": "sam",  "name": "Sam Example",  "email": "sam@example.org",  "admin": false, "groups": ["friends"]}
+  ]
+}

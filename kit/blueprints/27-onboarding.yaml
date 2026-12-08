@@ -1,0 +1,105 @@
+version: 1
+metadata:
+  name: Onboarding and recovery flow
+  labels:
+    blueprints.goauthentik.io/description: First login and recovery links - set password, enrol a second factor, then log in
+# Why: links from `ak create_recovery_key` log the user in at once, without a second factor; MFA enrolment was only forced at
+# the NEXT normal login (seen in the 2026-11-27 test: about four minutes of a session without a second factor). Links into this
+# flow log the user in only after a password is set AND a second factor is enrolled (or verified, if one already exists).
+# Links: `portal-ctl link <username>` or the admin UI button "Create recovery link" (portal brand).
+# Lost all devices? Delete the user's devices first (admin UI, user, MFA devices), then send a link: they enrol anew.
+# Depends on 20-mfa.yaml (setup stages) and 25-password-policy.yaml (password policy); found by name.
+entries:
+  - model: authentik_flows.flow
+    id: flow-onboarding
+    identifiers:
+      slug: portal-onboarding
+    attrs:
+      name: portal-onboarding
+      title: Set up your portal account
+      designation: recovery
+      authentication: require_unauthenticated
+      policy_engine_mode: any
+
+  # Only links may start this flow: a link carries the user (pending_user). Opening /if/flow/portal-onboarding/ directly
+  # would otherwise show a password prompt that leads nowhere; with this policy it is denied at once.
+  - model: authentik_policies_expression.expressionpolicy
+    id: pol-onboarding-needs-link
+    identifiers:
+      name: portal-onboarding-needs-link
+    attrs:
+      expression: |
+        return bool(request.context.get("pending_user"))
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf flow-onboarding
+      policy: !KeyOf pol-onboarding-needs-link
+      order: 0
+
+  - model: authentik_stages_prompt.promptstage
+    id: stage-onboarding-password
+    identifiers:
+      name: portal-onboarding-password
+    attrs:
+      fields:
+        - !Find [authentik_stages_prompt.prompt, [name, default-password-change-field-password]]
+        - !Find [authentik_stages_prompt.prompt, [name, default-password-change-field-password-repeat]]
+      validation_policies:
+        - !Find [authentik_policies_password.passwordpolicy, [name, portal-password-policy]]
+
+  - model: authentik_stages_user_write.userwritestage
+    id: stage-onboarding-write
+    identifiers:
+      name: portal-onboarding-write
+    attrs:
+      user_creation_mode: never_create
+
+  - model: authentik_stages_authenticator_validate.authenticatorvalidatestage
+    id: stage-onboarding-mfa
+    identifiers:
+      name: portal-onboarding-mfa
+    attrs:
+      device_classes: [totp, webauthn, static]
+      not_configured_action: @@MFA_ACTION@@
+      configuration_stages:
+        - !Find [authentik_stages_authenticator_webauthn.authenticatorwebauthnstage, [name, portal-webauthn-setup]]
+        - !Find [authentik_stages_authenticator_totp.authenticatortotpstage, [name, portal-totp-setup]]
+      last_auth_threshold: seconds=0
+
+  - model: authentik_stages_user_login.userloginstage
+    id: stage-onboarding-login
+    identifiers:
+      name: portal-onboarding-login
+
+  - model: authentik_flows.flowstagebinding
+    identifiers:
+      target: !KeyOf flow-onboarding
+      stage: !KeyOf stage-onboarding-password
+    attrs:
+      order: 10
+  - model: authentik_flows.flowstagebinding
+    identifiers:
+      target: !KeyOf flow-onboarding
+      stage: !KeyOf stage-onboarding-write
+    attrs:
+      order: 20
+  - model: authentik_flows.flowstagebinding
+    identifiers:
+      target: !KeyOf flow-onboarding
+      stage: !KeyOf stage-onboarding-mfa
+    attrs:
+      order: 30
+  - model: authentik_flows.flowstagebinding
+    identifiers:
+      target: !KeyOf flow-onboarding
+      stage: !KeyOf stage-onboarding-login
+    attrs:
+      order: 40
+
+  # The portal brand uses this flow for recovery links (admin UI button). Only this attribute is set here; the rest of the
+  # brand stays in 50-branding.yaml.
+  - model: authentik_brands.brand
+    identifiers:
+      domain: @@PORTAL_HOST@@
+    attrs:
+      flow_recovery: !KeyOf flow-onboarding

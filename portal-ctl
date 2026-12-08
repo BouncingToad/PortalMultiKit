@@ -1,0 +1,27 @@
+#!/bin/bash
+# Day-to-day commands after the installation.
+#   portal-ctl status                 containers and their state
+#   portal-ctl link <user> [minutes]  one-time setup/recovery link (password + second factor)
+#   portal-ctl apply                  re-render from answers.json and apply (after portal-setup --edit)
+#   portal-ctl vpn                    enter/change the VPN provider for qBittorrent, then start the gate
+#   portal-ctl tunnel                 enter the Cloudflare tunnel token and start the tunnel
+#   portal-ctl update                 backup, remember the current state, pull the (pinned) images of this kit release, restart, check
+#   portal-ctl rollback               back to the state before the last update (compose file + versions; the old images are still on disk)
+#   portal-ctl recover <user>         break-glass: remove ALL second factors of a person, clear the login lock, print a one-time link
+#   portal-ctl test [--deep]          check that the settings really took effect (SSO, *arr wiring, VPN gate, libraries, DNS, backup ...)
+#   portal-ctl info                   addresses, paths and the commands you need, with your real names (no secrets)
+#   portal-ctl secrets [--save F|--encrypt F|--html F|--print|--reveal]   the emergency sheet WITH passwords, to print or store safely
+#   portal-ctl kuma                   (re)create the Uptime Kuma monitors and notification chosen in the wizard
+#   portal-ctl backup                 run the backup now
+#   portal-ctl leaktest               show the IP qBittorrent uses vs. the home IP
+set -euo pipefail
+[ "$(id -u)" = 0 ] || { echo "sudo $0 $*"; exit 1; }
+cd "$(dirname "$(readlink -f "$0")")"
+#   portal-ctl doctor                 check the dependencies (exit 0/1), change nothing
+case "${1:-}" in
+  doctor) exec bash kit/deps.sh check doctor ;;
+  secrets) [[ " $* " == *" --encrypt "* ]] && scope=encrypt || scope=ctl ;;
+  *) scope=ctl ;;
+esac
+bash kit/deps.sh ensure "$scope" || exit 1
+exec python3 -m kit.ctl "$@"
