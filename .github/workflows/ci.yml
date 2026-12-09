@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Compile all Python
@@ -26,6 +26,8 @@ jobs:
           python3 tests/groups_test.py
           python3 tests/identity_test.py
           python3 tests/kuma_wizard_test.py
+      - name: App list is up to date
+        run: PYTHONPATH=. python3 tests/gen_apps_doc.py --check
       - name: Dependency check test
         run: bash tests/deps_test.sh
       - name: Wizard flow (every access mode, both languages)

@@ -36,7 +36,7 @@ The full list is in [docs/testing.md](docs/testing.md); CI runs the same checks.
 ### Adding an app
 
 Add an entry to `APPS` in `kit/catalog.py` (the module docstring explains each field) and its image to `kit/versions.py`, with a pinned tag
-that exists for the architectures you list. Tell us in the pull request how you tested it, and on which architecture.
+that exists for the architectures you list. Add the app to `META` in `tests/gen_apps_doc.py` and run it to regenerate `docs/apps.md`. Tell us in the pull request how you tested it, and on which architecture.
 
 ### Commit messages
 

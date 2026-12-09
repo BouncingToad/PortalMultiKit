@@ -5,7 +5,12 @@ The kit has no version numbers yet; entries are grouped by date.
 
 ## Unreleased
 
+### Changed
+- CI actions moved to `actions/checkout@v7` and `actions/setup-python@v7` (the Node.js 20 deprecation warning is gone).
+
 ### Added
+- `docs/apps.md`: the list of all 26 apps with sign-in method, reachability, RAM estimate and pinned version, generated from the catalog (`tests/gen_apps_doc.py`, checked in CI).
+- `docs/updating.md`: how to update the pinned apps after installation, update a single app early, and what never moves automatically.
 - Project documentation in English: README, getting started, user manual, how it works, options, recovery, known limitations, testing.
 - GitHub project files: contributing guide, security policy, issue and pull request templates, CI workflow.
 
