@@ -9,6 +9,7 @@ export PYTHONPATH=.
 python3 tests/groups_test.py          # user-defined groups, rendering of the group blueprints
 python3 tests/identity_test.py        # the guard for changing domain/access/names after installation
 python3 tests/kuma_wizard_test.py     # the Uptime Kuma wizard step and the monitor list
+python3 tests/gen_apps_doc.py --check # docs/apps.md matches the catalog
 bash tests/deps_test.sh               # the dependency check, with stubbed tools in a private PATH
 for mode in lan cloudflare proxy; do
   for lang in de en; do
