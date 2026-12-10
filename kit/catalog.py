@@ -177,8 +177,8 @@ def svc_arcane(ctx):
            "ARCANE_OIDC_ENABLED": "true", "ARCANE_OIDC_CLIENT_ID": "arcane", "ARCANE_OIDC_CLIENT_SECRET": "${OIDC_SECRET_ARCANE}",
            "ARCANE_OIDC_ISSUER_URL": f"https://{ctx.fqdn('portal')}/application/o/arcane",
            "ARCANE_OIDC_SCOPES": "openid email profile", "ARCANE_OIDC_GROUPS_CLAIM": "groups",
-           "ARCANE_OIDC_ROLE_MAPPINGS": '[{"claimValue":"portal-admins","role":"role_admin"}]',
-           "ARCANE_OIDC_AUTO_REDIRECT_TO_PROVIDER": "true"}
+           "ARCANE_OIDC_ROLE_MAPPINGS": '[{"claimValue":"portal-admins","roleId":"role_admin"}]',
+           "ARCANE_OIDC_AUTO_REDIRECT_TO_PROVIDER": "true", "ARCANE_OIDC_PROVIDER_NAME": "Portal"}
     if ctx.internal_ca:
         env["SSL_CERT_FILE"] = "/portal-ca/bundle.crt"
     return {"arcane": {"image": IMG["arcane"], "container_name": "arcane", "restart": "unless-stopped", "environment": env,

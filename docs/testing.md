@@ -50,6 +50,7 @@ The kit was tested on real systems before release. These are the runs that matte
 | 2026-12-07 | Raspberry Pi 4B, 8 GB, Debian 13 (arm64) | install, update and rollback on arm64 | passed after fixes (Immich ML URL, registry mirror fallback, blueprint status race) |
 | 2026-12-08 | x86_64 virtual machine, 6 GB, Ubuntu | fresh install; upgrade from the role-based version; user-defined groups; dependency check without and with `--install-deps` | passed: `portal-ctl test` 48 ok, 1 note, 0 errors |
 | 2026-12-08 | Raspberry Pi 4B, 8 GB, microSD, Debian 13 (arm64) | fresh unattended install, 8 apps, 3 groups, 6 fictive people | passed: about 40 minutes (images 16.5 min); `portal-ctl test` 48 ok, 1 note, 0 errors; 20 containers, 4.2 GB RAM, 52 to 54 °C, no throttling, no OOM kill |
+| 2026-12-10 | Docker test stack (portal Authentik + Arcane, kit-rendered files), amd64 | Arcane: portal login, group to admin mapping, refused user, read-only proxy (403 on stop/restart), manage mode (stop/start work), version hints | passed after one fix found by the test (the role mapping key is `roleId`); not a full install: no Caddy, no real domain, no second factor |
 
 The one note in each run is the missing Uptime Kuma notification channel, which a test system doesn't have. The maintainer keeps the detailed records (commands and findings) of these runs.
 What the runs did **not** cover is listed under [Known limitations](known-limitations.md#not-tested-on-real-systems).
