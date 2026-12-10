@@ -9,7 +9,7 @@ import base64, hashlib, hmac, html.parser, http.cookiejar, json, os, secrets, st
 LINK, DOMAIN = os.environ["LINK"], os.environ["DOMAIN"]
 APPS = [a for a in os.environ.get("APPS", "").split(",") if a]
 EMAIL = os.environ.get("USER_EMAIL", "")
-HOSTS = {"nextcloud": "cloud", "immich": "photos", "mealie": "recipes", "paperless": "docs", "k7": "k7"}
+HOSTS = {"nextcloud": "cloud", "immich": "photos", "mealie": "recipes", "paperless": "docs", "k7": "k7", "arcane": "docker"}
 u = urllib.parse.urlparse(LINK)
 PORTAL, SLUG = u.netloc, u.path.rstrip("/").split("/")[-1]
 TOKEN = urllib.parse.parse_qs(u.query)["flow_token"][0]
@@ -155,6 +155,8 @@ for app in APPS:
             m = _re.search(r'name="csrfmiddlewaretoken" value="([^"]+)"', body.decode(errors="replace"))
             code, loc, _ = raw("POST", url, form={"csrfmiddlewaretoken": m.group(1) if m else ""}, headers={"Referer": url})
             start = loc
+        elif app == "arcane":
+            code, j = jreq("POST", f"{base}/api/oidc/url", {"redirectUri": f"{base}/auth/oidc/callback"}); start = (j or {}).get("authUrl", "")
         elif app == "k7":
             # first run: K7 prints a setup token in its log; /setup offers "Create admin account with Portal" (a form posting provider=oidc)
             code, loc, body = raw("GET", f"{base}/setup")
@@ -179,6 +181,20 @@ for app in APPS:
             who = (j or {}).get("userEmail", "")
             check(f"{app}: the app signs the user in (matched by e-mail)", code in (200, 201) and who.lower() == EMAIL.lower(), f"{code} {who or (j or {}).get('message', '')}")
         else:
+            if app == "arcane":
+                q = urllib.parse.parse_qs(urllib.parse.urlparse(callback).query) if fields is None else {k: [v] for k, v in fields.items()}
+                code, j = jreq("POST", f"{base}/api/oidc/callback", {"code": q.get("code", [""])[0], "state": q.get("state", [""])[0]})
+                tok = (j or {}).get("token", "")
+                check(f"{app}: the app signs the user in", code == 200 and bool(tok), f"{code} {(j or {}).get('status', '')}")
+                perms = []
+                if tok:
+                    code, body = raw("GET", f"{base}/api/auth/me", headers={"Authorization": "Bearer " + tok, "Accept": "application/json"})[::2]
+                    try: me = json.loads(body); perms = (me.get("data") or me).get("permissionsByEnv", {}).get("global", [])
+                    except Exception: pass
+                    code2 = raw("GET", f"{base}/api/agents/0/containers?limit=1", headers={"Authorization": "Bearer " + tok, "Accept": "application/json"})[0]
+                # a portal admin must become an Arcane admin (role mapping portal-admins -> role_admin), and the container list must work
+                check(f"{app}: portal-admins became Arcane admin and can list containers", len(perms) > 100 and code2 == 200, f"{len(perms)} permissions, containers http {code2 if tok else '-'}")
+                continue
             code, loc = finish(callback, fields)
             if app == "nextcloud":
                 code, loc, body = raw("GET", f"{base}/ocs/v2.php/cloud/user?format=json", headers={"OCS-APIRequest": "true", "Accept": "application/json"})
