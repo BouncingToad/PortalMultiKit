@@ -44,7 +44,7 @@ or groups the kit didn't create. Admin-only apps are excluded from group selecti
 | `portal` | Caddy and the everyday apps. Caddy listens on the server's **LAN IPv4 address** and loopback only |
 | `backend` | internal only: databases and caches, not reachable from outside |
 | `media` | the *arr apps and the download client, kept apart from the everyday apps; Jellyfin sits on both |
-| `dashnet`, `dozzlenet` | internal only: a read-only Docker-API proxy for the dashboard and for Dozzle |
+| `dashnet`, `dozzlenet`, `arcanenet` | internal only: a Docker-API proxy for the dashboard, for Dozzle and for Arcane (read-only unless you switch Arcane to manage mode) |
 
 **Home-network lock.** Admin tools and everything marked LAN-only are served only when the client address is private. From a public address Caddy answers 403,
 whichever access mode you chose. The Cloudflare Tunnel never offers these apps.

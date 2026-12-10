@@ -63,7 +63,7 @@ Then send them their link: `sudo ./portal-ctl link <username>`.
 ### Change who sees which app
 
 `sudo ./portal-setup --edit` > **Groups**. Rename a group, change its apps, delete it, or add your own. A person can be in several groups.
-Admin-only apps (the *arr apps, qBittorrent, the DNS and VPN consoles, Dozzle, Uptime Kuma, the dashboard) can't be given to groups on purpose.
+Admin-only apps (the *arr apps, qBittorrent, the DNS and VPN consoles, Dozzle, Arcane, Uptime Kuma, the dashboard) can't be given to groups on purpose.
 `portal-ctl test` confirms every person is in exactly their groups and every app is permitted for exactly the right ones.
 
 ### Add or remove an app

@@ -9,7 +9,8 @@ The kit has no version numbers yet; entries are grouped by date.
 - CI actions moved to `actions/checkout@v7` and `actions/setup-python@v7` (the Node.js 20 deprecation warning is gone).
 
 ### Added
-- `docs/apps.md`: the list of all 26 apps with sign-in method, reachability, RAM estimate and pinned version, generated from the catalog (`tests/gen_apps_doc.py`, checked in CI).
+- Arcane, a Docker manager with portal single sign-on (home network, admins only): it lists every container with the version that runs and the newer version that exists. Read-only by default (its Docker proxy has no write access), so updates still go through `portal-ctl update`. The version tags are watched with update labels the kit sets on each service (only when Arcane is installed; adding it recreates the containers once). The dashboard shows the running version per app and links to Arcane.
+- `docs/apps.md`: the list of all 27 apps with sign-in method, reachability, RAM estimate and pinned version, generated from the catalog (`tests/gen_apps_doc.py`, checked in CI).
 - `docs/updating.md`: how to update the pinned apps after installation, update a single app early, and what never moves automatically.
 - Project documentation in English: README, getting started, user manual, how it works, options, recovery, known limitations, testing.
 - GitHub project files: contributing guide, security policy, issue and pull request templates, CI workflow.

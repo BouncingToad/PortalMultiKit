@@ -21,12 +21,13 @@ DOCKER = urllib.parse.urlparse(os.environ.get("DOCKER_URL", "http://dockerproxy:
 INTERVAL = int(os.environ.get("INTERVAL", "10"))
 DISKS = [d for d in os.environ.get("DISKS", "").split(",") if d]       # "label=/path,label=/path"
 LANG = os.environ.get("LANG_UI", "de")
+MANAGER_URL = os.environ.get("MANAGER_URL", "")      # Docker manager (Arcane), when installed: linked from the app list
 T = {"de": {"title": "Dashboard", "host": "Server", "cpu": "CPU", "ram": "Arbeitsspeicher", "load": "Last", "uptime": "Laufzeit", "disks": "Speicher",
             "apps": "Apps (Container)", "name": "App", "state": "Zustand", "mem": "RAM", "free": "frei", "of": "von", "updated": "Stand",
-            "running": "laufen", "stopped": "gestoppt", "unhealthy": "nicht gesund", "docker_down": "Docker-Daten nicht erreichbar", "days": "Tage"},
+            "version": "Version", "manager": "Docker-Verwaltung (Versionen, Updates)", "running": "laufen", "stopped": "gestoppt", "unhealthy": "nicht gesund", "docker_down": "Docker-Daten nicht erreichbar", "days": "Tage"},
      "en": {"title": "Dashboard", "host": "Server", "cpu": "CPU", "ram": "Memory", "load": "Load", "uptime": "Uptime", "disks": "Storage",
             "apps": "Apps (containers)", "name": "App", "state": "State", "mem": "RAM", "free": "free", "of": "of", "updated": "Updated",
-            "running": "running", "stopped": "stopped", "unhealthy": "unhealthy", "docker_down": "Docker data unreachable", "days": "days"}}[LANG if LANG in ("de", "en") else "de"]
+            "version": "Version", "manager": "Docker manager (versions, updates)", "running": "running", "stopped": "stopped", "unhealthy": "unhealthy", "docker_down": "Docker data unreachable", "days": "days"}}[LANG if LANG in ("de", "en") else "de"]
 
 state = {"host": {}, "containers": [], "docker_ok": False, "time": 0}
 lock = threading.Lock()
@@ -132,6 +133,12 @@ def refresh():
         time.sleep(INTERVAL)
 
 
+def image_tag(ref):
+    """Tag of an image reference (registry/name:tag@digest): what runs, e.g. 4.0.20.3014-ls8. Untagged = latest."""
+    last = (ref or "").split("@")[0].rsplit("/", 1)[-1]
+    return last.rsplit(":", 1)[1] if ":" in last else ("latest" if last else "")
+
+
 def hb(n):
     n = float(n or 0)
     for u in ("B", "KB", "MB", "GB", "TB"):
@@ -159,11 +166,12 @@ def page():
     for c in cs:
         flag = "bad" if (c["state"] != "running" or "unhealthy" in c["status"]) else "ok"
         memtxt = hb(c["mem"]) if c["mem"] is not None else "-"
-        rows.append(f'<tr><td><b>{e(c["name"])}</b><small>{e(c["project"])}</small></td><td class="{flag}">{e(c["state"])}<small>{e(c["status"])}</small></td>'
+        rows.append(f'<tr><td><b>{e(c["name"])}</b><small>{e(c["project"])}</small></td><td class="v">{e(image_tag(c["image"]))}</td><td class="{flag}">{e(c["state"])}<small>{e(c["status"])}</small></td>'
                     f'<td class="n">{"-" if c["cpu_pct"] is None else str(c["cpu_pct"]) + " %"}{bar(c["cpu_pct"], 50, 85) if c["cpu_pct"] is not None else ""}</td>'
                     f'<td class="n">{memtxt}</td></tr>')
     disks = "".join(f'<div class="row"><span>{e(d["label"])}</span><span>{hb(d["total"] - d["free"])} {e(T["of"])} {hb(d["total"])} ({hb(d["free"])} {e(T["free"])})</span>{bar(d["used_pct"], 80, 92)}</div>'
                     for d in h["disks"])
+    manager = (f'<p><a href="{e(MANAGER_URL)}">{e(T["manager"])}</a></p>' if MANAGER_URL.startswith("https://") else "")
     swap = f' &middot; Swap {hb(h["swap_used"])} / {hb(h["swap_total"])}' if h["swap_total"] else ""
     return f"""<!doctype html><html lang="{LANG}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="refresh" content="{INTERVAL}"><title>{e(T["title"])}</title><style>
@@ -176,15 +184,15 @@ h1{{font-size:20px;margin:0 0 12px}}h2{{font-size:15px;margin:0 0 8px;color:var(
 .bar{{display:block;height:7px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:5px}}.bar i{{display:block;height:100%}}
 .ok{{color:var(--ok)}}.warn{{color:var(--warn)}}.bad{{color:var(--bad)}}i.ok{{background:var(--ok)}}i.warn{{background:var(--warn)}}i.bad{{background:var(--bad)}}
 table{{width:100%;border-collapse:collapse}}th,td{{text-align:left;padding:7px 6px;border-top:1px solid var(--line);vertical-align:top}}th{{color:var(--mut);font-weight:500;border:0}}
-td.n,th.n{{text-align:right;white-space:nowrap}}small{{display:block;color:var(--mut);font-size:12px}}.row{{display:grid;grid-template-columns:90px 1fr;gap:2px 10px;margin:6px 0}}.row .bar{{grid-column:1/3}}
+td.n,th.n{{text-align:right;white-space:nowrap}}td.v{{font-family:ui-monospace,monospace;font-size:13px;word-break:break-all}}small{{display:block;color:var(--mut);font-size:12px}}.row{{display:grid;grid-template-columns:90px 1fr;gap:2px 10px;margin:6px 0}}.row .bar{{grid-column:1/3}}
 @media (max-width:560px){{body{{padding:10px}}small{{display:none}}}}</style></head><body><main>
 <h1>{e(T["title"])} <span class="mut" style="font-size:13px;font-weight:400">{e(T["updated"])} {time.strftime("%H:%M:%S", time.localtime(ts))}</span></h1>
 <div class="grid"><div class="card"><h2>{e(T["cpu"])}</h2><div class="big">{h["cpu_pct"]} %</div><div class="mut">{h["cpus"]} CPU &middot; {e(T["load"])} {" ".join(h["load"])}</div>{bar(h["cpu_pct"], 60, 85)}</div>
 <div class="card"><h2>{e(T["ram"])}</h2><div class="big">{h["mem_pct"]} %</div><div class="mut">{hb(h["mem_used"])} / {hb(h["mem_total"])}{swap}</div>{bar(h["mem_pct"], 75, 90)}</div>
 <div class="card"><h2>{e(T["uptime"])}</h2><div class="big">{days:.1f} {e(T["days"])}</div><div class="mut">{run} {e(T["running"])}{(" &middot; <span class='bad'>" + str(bad) + " " + e(T["unhealthy"]) + "</span>") if bad else ""}</div></div></div>
 <div class="card"><h2>{e(T["disks"])}</h2>{disks or '<span class="mut">-</span>'}</div>
-<div class="card"><h2>{e(T["apps"])}</h2>{"" if ok else "<p class='bad'>" + e(T["docker_down"]) + "</p>"}
-<table><tr><th>{e(T["name"])}</th><th>{e(T["state"])}</th><th class="n">CPU</th><th class="n">{e(T["mem"])}</th></tr>{"".join(rows)}</table></div></main></body></html>"""
+<div class="card"><h2>{e(T["apps"])}</h2>{manager}{"" if ok else "<p class='bad'>" + e(T["docker_down"]) + "</p>"}
+<table><tr><th>{e(T["name"])}</th><th>{e(T["version"])}</th><th>{e(T["state"])}</th><th class="n">CPU</th><th class="n">{e(T["mem"])}</th></tr>{"".join(rows)}</table></div></main></body></html>"""
 
 
 class Handler(BaseHTTPRequestHandler):

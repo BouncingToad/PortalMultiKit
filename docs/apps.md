@@ -2,7 +2,7 @@
 
 # Apps
 
-The kit can install **26 apps**. You pick them in the wizard; the portal (Authentik) and the proxy (Caddy) are always installed.
+The kit can install **27 apps**. You pick them in the wizard; the portal (Authentik) and the proxy (Caddy) are always installed.
 Every app has images for x86_64 and arm64. Versions below are the ones **this release of the kit pins**; nothing runs on `latest`. How they are updated is described in [Updating](updating.md).
 
 - **Sign-in:** *single sign-on* = log in once with the portal; *portal gate* = the portal login protects an app that has no login of its own; *own accounts* = the app has its own users, and appears as a tile in the portal.
@@ -44,12 +44,14 @@ Things to know:
 | Dashboard | Overview of the server and the apps: CPU, memory, storage, uptime and per app CPU/RAM and state. | portal gate | home network only | ~60 MB | `3.13-alpine, v0.4.1` |
 | [Uptime Kuma](https://github.com/louislam/uptime-kuma) | Watches whether all services run; status page. | portal gate | home network (or VPN) | ~150 MB | `2` |
 | [Dozzle](https://dozzle.dev) | Container logs in the browser. | portal gate | home network only | ~40 MB | `v10, v0.4.1` |
+| [Arcane](https://getarcane.app) | Docker manager with portal login: shows each app's installed version and which newer one exists. | single sign-on | home network only | ~120 MB | `v3.2.1, v0.4.1` |
 
 Things to know:
 
 - **Dashboard:** Home network only and admins only, even if the portal has a public domain. Read-only: Docker access goes through a proxy that allows only listing and stats. No history (shows the current value every 10 s).
 - **Uptime Kuma:** On first visit you create a Kuma account (in addition to the gate).
 - **Dozzle:** Reads the Docker socket: admins only, home network only.
+- **Arcane:** Home network only and admins only. Read-only by default (no start, stop or update from the browser): updates go through portal-ctl update (with backup and a way back). To change that: opts.arcane.manage=true in answers.json; then every admin there is root on the server.
 
 ## Media
 
@@ -114,7 +116,7 @@ Installed when an app or access mode needs them. You do not pick these.
 | Redis | cache for Authentik and Paperless-ngx | `7-alpine` |
 | Immich database | PostgreSQL with the vector extensions Immich needs | `14-vectorchord0.4.3-pgvectors0.2.0` |
 | gluetun | VPN gate for qBittorrent | `v3.41.0` |
-| Docker socket proxy | read-only Docker access for Dozzle and the dashboard | `v0.4.1` |
+| Docker socket proxy | read-only Docker access for Dozzle, Arcane and the dashboard | `v0.4.1` |
 | cloudflared | Cloudflare Tunnel (access mode "tunnel") | `2026.11.2` |
 | cloudflare-ddns | dynamic DNS for Cloudflare (own reverse proxy mode) | `1` |
 | DuckDNS | dynamic DNS for DuckDNS | `947d287b-ls101` |

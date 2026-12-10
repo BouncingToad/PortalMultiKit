@@ -43,10 +43,11 @@ Nothing on your system changes until you review the summary and choose **Install
 | Media automation | Seerr, Sonarr, Radarr, Lidarr, Prowlarr, Bazarr, Recyclarr, FlareSolverr, qBittorrent behind a VPN gate (gluetun) | gate; set up following the [TRaSH Guides](https://trash-guides.info) |
 | Network | Pi-hole **or** Technitium DNS, WireGuard (wg-easy), Time Machine for Macs | gate (Pi-hole, wg-easy), single sign-on (Technitium) |
 | Monitoring | Uptime Kuma, Dozzle, a built-in read-only dashboard | gate |
+| Docker manager | Arcane: installed and newer version per app (read-only by default) | single sign-on |
 
 The full list with versions is in [Apps](docs/apps.md). Nothing runs on `latest`: versions are pinned, and you update on purpose with `portal-ctl update` ([Updating the apps](docs/updating.md)).
 
-All 26 apps have images for **x86_64 and arm64**. Admin tools (the *arr apps, qBittorrent, DNS and VPN consoles, Dozzle,
+All 27 apps have images for **x86_64 and arm64**. Admin tools (the *arr apps, qBittorrent, DNS and VPN consoles, Dozzle,
 Uptime Kuma, the dashboard) are **reachable from the home network only and visible to admins only**, whatever access mode you choose.
 
 **Who sees what:** admins see every app. Everyone else sees the apps of their groups. You define the groups (the wizard
@@ -108,7 +109,7 @@ Full reference: [docs/manual.md](docs/manual.md#command-reference).
 | Document | What it covers |
 |---|---|
 | [Getting started](docs/getting-started.md) | Preparing the machine, running the wizard, first login |
-| [Apps](docs/apps.md) | All 26 apps: what they do, how they sign in, RAM, pinned versions |
+| [Apps](docs/apps.md) | All 27 apps: what they do, how they sign in, RAM, pinned versions |
 | [Updating the apps](docs/updating.md) | Why nothing runs on `latest`, how to update, update one app early, roll back |
 | [User manual](docs/manual.md) | Every wizard step, everyday operation, updates, backups, all commands, file locations |
 | [How it works](docs/how-it-works.md) | Architecture: portal, gate, single sign-on, networks, pinned versions, code layout |

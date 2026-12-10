@@ -61,9 +61,21 @@ The containers are rebuilt from the image on every `update`, so changes made by 
 Do **not** use the Nextcloud web updater, an app's "update available" button, or `docker pull` plus `docker compose up` by hand.
 Use `portal-ctl update` and `portal-ctl rollback`.
 
+## See what runs and what is newer: Arcane
+
+With the **Arcane** app (Docker manager, `docker.<your domain>`, admins only, portal login) you see every container with the image tag that runs and, where one
+exists, the newer version. The dashboard shows the running version per app too and links to Arcane.
+
+- **Installed** is what Docker runs right now (it matches `versions.lock.json`).
+- **Newer** is what the registry offers. It is a hint, not a recommendation: the kit's wiring is only tested against the pinned versions, and Arcane stays inside the same major version. For databases and for Nextcloud, which moves one major at a time, read the app's notes first.
+- It is read-only by default: no button can start, stop or replace a container, so nothing bypasses the backup and restore point of `portal-ctl update`. To act on a hint use [Update one app earlier than the kit release](#update-one-app-earlier-than-the-kit-release) above, or wait for the next kit release.
+- Arcane's own automatic updates stay off (the kit sets `updater=false` on every service).
+
+`opts.arcane.manage: true` in `answers.json` (then `portal-setup --answers answers.json --yes`) switches the proxy to read-write. Everyone who may sign in to Arcane then has root on the server: only do it if you accept that, and still update with `portal-ctl update`.
+
 ## Staying informed
 
-The kit does not watch upstream releases for you. A pinned version also means you will not get a security fix by waiting. Suggested routine:
+The kit does not watch upstream releases for you (apart from the hints in Arcane). A pinned version also means you will not get a security fix by waiting. Suggested routine:
 
 - Watch the **Releases** page of this repository (GitHub: Watch > Custom > Releases). A kit release means: tested versions are available.
 - For apps that face the internet (Nextcloud, Immich, Paperless-ngx, Vaultwarden, Authentik), also watch their own security announcements; see the links in [Apps](apps.md).

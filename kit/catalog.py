@@ -35,7 +35,7 @@ PROFILES = {
     "family-basic": (("Alltag Basis", "Everyday basic"), ["nextcloud", "immich", "vaultwarden"]),
     "family-plus":  (("Alltag Plus", "Everyday plus"), ["nextcloud", "immich", "vaultwarden", "paperless", "mealie", "stirling", "kuma"]),
     "media":        (("Medien", "Media"), ["jellyfin", "seerr", "prowlarr", "sonarr", "radarr", "bazarr", "recyclarr", "qbittorrent", "kuma"]),
-    "homelab":      (("Homelab", "Homelab"), ["kuma", "dozzle", "it-tools", "stirling", "pihole", "wg-easy"]),
+    "homelab":      (("Homelab", "Homelab"), ["kuma", "dozzle", "arcane", "it-tools", "stirling", "pihole", "wg-easy"]),
 }
 
 from .versions import IMG
@@ -162,6 +162,33 @@ def svc_mealie(ctx):
                        "environment": env, "volumes": [f"{ctx.appdata}/mealie:/app/data"] + _ca(ctx), "networks": ["portal"]}}
 
 
+def svc_arcane(ctx):
+    # Arcane: Docker manager with portal login. It lists every container with the image tag that runs and (through the update labels the kit puts on
+    # each service, see render.update_labels) the newer version that exists. By default it can only READ Docker (proxy without POST): nothing can be
+    # started, stopped or updated from the browser, so it cannot bypass `portal-ctl update` (backup + restore point + test). answers.json
+    # opts.arcane.manage=true opens the proxy for start/stop/restart/update: that is root on the host for everyone who may log in (admins only).
+    manage = bool(ctx.opt("arcane", "manage", False))
+    proxy = {"CONTAINERS": "1", "IMAGES": "1", "NETWORKS": "1", "VOLUMES": "1", "INFO": "1", "EVENTS": "1", "VERSION": "1", "PING": "1",
+             "DISTRIBUTION": "1", "SYSTEM": "1", "POST": "1" if manage else "0"}
+    env = {"DOCKER_HOST": "tcp://arcaneproxy:2375", "ARCANE_ENCRYPTION_KEY": "${ARCANE_ENC_KEY}", "ARCANE_APP_URL": "https://" + ctx.fqdn("arcane"),
+           "ARCANE_ANALYTICS_ENABLED": "false", "TZ": ctx.tz,
+           # break-glass account (local login stays on: when the portal is down it is the only way in); its password is in `portal-ctl secrets`
+           "ARCANE_DEFAULT_ADMIN_PASSWORD": "${ARCANE_ADMIN_PASS}",
+           "ARCANE_OIDC_ENABLED": "true", "ARCANE_OIDC_CLIENT_ID": "arcane", "ARCANE_OIDC_CLIENT_SECRET": "${OIDC_SECRET_ARCANE}",
+           "ARCANE_OIDC_ISSUER_URL": f"https://{ctx.fqdn('portal')}/application/o/arcane",
+           "ARCANE_OIDC_SCOPES": "openid email profile", "ARCANE_OIDC_GROUPS_CLAIM": "groups",
+           "ARCANE_OIDC_ROLE_MAPPINGS": '[{"claimValue":"portal-admins","role":"role_admin"}]',
+           "ARCANE_OIDC_AUTO_REDIRECT_TO_PROVIDER": "true"}
+    if ctx.internal_ca:
+        env["SSL_CERT_FILE"] = "/portal-ca/bundle.crt"
+    return {"arcane": {"image": IMG["arcane"], "container_name": "arcane", "restart": "unless-stopped", "environment": env,
+                       "volumes": [f"{ctx.appdata}/arcane:/app/data"] + _ca(ctx), "depends_on": ["arcaneproxy"], "networks": ["portal", "arcanenet"],
+                       "healthcheck": {"test": ["CMD", "./arcane", "health", "--timeout", "2s"], "interval": "30s", "timeout": "5s", "retries": 5,
+                                       "start_period": "30s"}},
+            "arcaneproxy": {"image": IMG["dockerproxy"], "container_name": "arcaneproxy", "restart": "unless-stopped", "environment": proxy,
+                            "volumes": ["/var/run/docker.sock:/var/run/docker.sock:ro"], "networks": ["arcanenet"]}}
+
+
 def svc_simple(name, image, port_env=None, vols=None, env=None):
     def f(ctx):
         return {name: {"image": image, "container_name": name, "restart": "unless-stopped", "environment": env or {},
@@ -203,7 +230,8 @@ def svc_dashboard(ctx):
     tight = {"read_only": True, "cap_drop": ["ALL"], "security_opt": ["no-new-privileges:true"]}
     return {"dashboard": {"image": IMG["python"], "container_name": "dashboard", "restart": "unless-stopped",
                           "command": ["python", "/app/app.py"], "user": "65534:65534", **tight,
-                          "environment": {"DOCKER_URL": "http://dockerproxy:2375", "DISKS": ",".join(labels), "LANG_UI": ctx.A["lang"], "INTERVAL": "10", "TZ": ctx.tz},
+                          "environment": {"DOCKER_URL": "http://dockerproxy:2375", "DISKS": ",".join(labels), "LANG_UI": ctx.A["lang"], "INTERVAL": "10", "TZ": ctx.tz,
+                                          "MANAGER_URL": ("https://" + ctx.fqdn("arcane")) if "arcane" in ctx.A["apps"] else ""},
                           "volumes": [f"{ctx.stack}/dashboard/app.py:/app/app.py:ro"] + mounts,
                           "depends_on": ["dockerproxy"], "networks": ["portal", "dashnet"]},
             # allow-list: GET /containers/json and /containers/<id>/stats only (a general proxy with CONTAINERS=1 would also hand out every
@@ -387,6 +415,14 @@ APPS = {
                    port=8080, upstream="dozzle:8080", suggest=[], svc=svc_dozzle,
                    desc=D("Container-Logs im Browser.", "Container logs in the browser."),
                    notes=D("Liest den Docker-Socket: nur für Admins, nur im Heimnetz.", "Reads the Docker socket: admins only, home network only.")),
+    "arcane": dict(name="Arcane", cat="lab", usecases=["lab"], arch=BOTH, ram=120, integ="oidc", expose="lan", lan_only=True, host="docker",
+                   port=3552, suggest=[], svc=svc_arcane, redirects=["/auth/oidc/callback"], trust_email=True,
+                   desc=D("Docker-Verwaltung mit Portal-Login: zeigt je App die installierte Version und welche neuere es gibt.",
+                          "Docker manager with portal login: shows each app's installed version and which newer one exists."),
+                   notes=D("Nur im Heimnetz und nur für Admins. Standardmäßig nur lesend (kein Starten, Stoppen oder Aktualisieren im Browser): Aktualisiert wird mit "
+                           "portal-ctl update (mit Sicherung und Rückweg). Wer es anders will: opts.arcane.manage=true in answers.json, dann ist jeder Admin dort root auf dem Server.",
+                           "Home network only and admins only. Read-only by default (no start, stop or update from the browser): updates go through portal-ctl update "
+                           "(with backup and a way back). To change that: opts.arcane.manage=true in answers.json; then every admin there is root on the server.")),
     "stirling": dict(name="Stirling PDF", cat="tools", usecases=["docs", "lab"], arch=BOTH, ram=500, integ="gate", expose="public", host="pdf",
                      port=8080, upstream="stirling:8080", suggest=["family"],
                      svc=svc_simple("stirling", IMG["stirling"], env={"SECURITY_ENABLELOGIN": "false"},
@@ -489,7 +525,7 @@ APPS = {
                                 "See the VPN gate section: without a VPN every tracker and peer sees your home IP.")),
 }
 
-ORDER = ["dashboard", "nextcloud", "immich", "vaultwarden", "paperless", "mealie", "stirling", "it-tools", "kuma", "dozzle",
+ORDER = ["dashboard", "nextcloud", "immich", "vaultwarden", "paperless", "mealie", "stirling", "it-tools", "kuma", "dozzle", "arcane",
          "jellyfin", "plex", "k7", "seerr", "prowlarr", "sonarr", "radarr", "lidarr", "bazarr", "recyclarr", "flaresolverr",
          "qbittorrent", "pihole", "technitium", "wg-easy", "timemachine"]
 assert set(ORDER) == set(APPS)

@@ -4,6 +4,7 @@
 """
 IMG = {
     "dozzle": "docker.io/amir20/dozzle:v10",
+    "arcane": "ghcr.io/getarcaneapp/manager:v3.2.1",
     "dockerproxy": "docker.io/tecnativa/docker-socket-proxy:v0.4.1",
     "pihole": "docker.io/pihole/pihole:2026.11.0",
     "qbittorrent": "lscr.io/linuxserver/qbittorrent:5.3.1_v2.1.3-ls492",

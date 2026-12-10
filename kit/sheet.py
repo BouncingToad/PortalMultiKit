@@ -61,6 +61,8 @@ def secrets_table(A, env, ctx):
         add("Time Machine", t("SMB-Freigabe: Finder > Mit Server verbinden, smb://<server-ip>/", "SMB share: Finder > Connect to Server, smb://<server-ip>/"), "timemachine", "TM_PASS")
     if "kuma" in ap:
         add("Uptime Kuma", t("Eigene Anmeldung zusätzlich zum Portal", "Own login on top of the portal"), "admin", "KUMA_PASS")
+    if "arcane" in ap:
+        add("Arcane", t("Notfall-Konto (normal Login über das Portal)", "Emergency account (normally log in via the portal)"), "arcane", "ARCANE_ADMIN_PASS")
     if "k7" in ap:
         add("K7", t("Datenbank-Passwort", "Database password"), "k7", "K7_DB_PASS")
         add("K7", "API key hash secret", "", "K7_HASH_SECRET")

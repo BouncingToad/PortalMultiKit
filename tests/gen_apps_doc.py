@@ -19,6 +19,7 @@ META = {
     "it-tools": ("it-tools", "https://github.com/CorentinTh/it-tools"),
     "kuma": ("kuma", "https://github.com/louislam/uptime-kuma"),
     "dozzle": (("dozzle", "dockerproxy"), "https://dozzle.dev"),
+    "arcane": (("arcane", "dockerproxy"), "https://getarcane.app"),
     "jellyfin": ("jellyfin", "https://jellyfin.org"),
     "plex": ("plex", "https://www.plex.tv"),
     "k7": ("k7", "https://github.com/kaybi-gh/k7"),
@@ -49,7 +50,7 @@ SUPPORT = [
     ("Redis", "redis", "redis", "cache for Authentik and Paperless-ngx"),
     ("Immich database", "immich-postgres", "immich-postgres", "PostgreSQL with the vector extensions Immich needs"),
     ("gluetun", "gluetun", "gluetun", "VPN gate for qBittorrent"),
-    ("Docker socket proxy", "dockerproxy", "dockerproxy", "read-only Docker access for Dozzle and the dashboard"),
+    ("Docker socket proxy", "dockerproxy", "dockerproxy", "read-only Docker access for Dozzle, Arcane and the dashboard"),
     ("cloudflared", "cloudflared", "cloudflared", "Cloudflare Tunnel (access mode \"tunnel\")"),
     ("cloudflare-ddns", "cloudflare-ddns", "cloudflare-ddns", "dynamic DNS for Cloudflare (own reverse proxy mode)"),
     ("DuckDNS", "duckdns", "duckdns", "dynamic DNS for DuckDNS"),
@@ -132,7 +133,7 @@ def build_de():
     de_role = {"Authentik": "das Portal: Login, zweiter Faktor, Gruppen, Single Sign-on", "Caddy": "Reverse-Proxy und das Portal-Gate",
                "PostgreSQL 16": "Datenbank für Authentik und mehrere Apps", "PostgreSQL 18": "Datenbank für Apps, die eine neuere Version brauchen",
                "Redis": "Cache für Authentik und Paperless-ngx", "Immich database": "PostgreSQL mit den Vektor-Erweiterungen, die Immich braucht",
-               "gluetun": "VPN-Gate für qBittorrent", "Docker socket proxy": "schreibgeschützter Docker-Zugriff für Dozzle und das Dashboard",
+               "gluetun": "VPN-Gate für qBittorrent", "Docker socket proxy": "schreibgeschützter Docker-Zugriff für Dozzle, Arcane und das Dashboard",
                "cloudflared": "Cloudflare Tunnel (Zugangsmodus \"Tunnel\")", "cloudflare-ddns": "Dynamisches DNS für Cloudflare (Modus eigener Reverse-Proxy)",
                "DuckDNS": "Dynamisches DNS für DuckDNS"}
     for name, _, src, role in SUPPORT:
